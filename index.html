@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- ✨ 추가: 모바일 뷰포트 설정 ✨ -->
+  <title>Image Padding Tool</title>
+  <style>
+    /* 4. box-sizing: border-box; 전역 적용 */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: sans-serif;
+      padding: 1rem;
+      background: #111;
+      color: #fff;
+      min-height: 100vh;
+      display: flex; /* ✨ 추가: body를 flex 컨테이너로 만들어 내부 요소 중앙 정렬을 돕습니다. ✨ */
+      flex-direction: column; /* ✨ 추가: 요소들을 세로로 정렬 ✨ */
+      align-items: center; /* ✨ 추가: 자식 요소들을 가로 중앙 정렬 ✨ */
+    }
+    input, select, button {
+      margin: 0.5rem 0;
+      padding: 0.4rem;
+      font-size: 1rem;
+    }
+
+    /* ✨ 추가: 메인 콘텐츠 컨테이너 스타일 ✨ */
+    #mainContentContainer {
+        max-width: 600px; /* 원하는 최대 너비 설정, 픽셀 단위로 조정 가능 */
+        width: 100%; /* 부모에 맞춰 너비 100% 사용 (max-width에 걸림) */
+        /* margin: 0 auto; /* body가 flex 컨테이너이므로 필요 없어짐. */
+        padding: 0 0.5rem; /* 선택 사항: 컨테이너 내부 좌우 패딩 추가 (body 패딩과 별개) */
+    }
+
+
+    /* 1. <br> 태그 제거 후 CSS로 간격 조절 */
+    #imageInput {
+        margin-bottom: 1rem;
+    }
+
+    canvas {
+      border: 1px solid #555;
+      background-color: #222; /* Default solid background for canvas */
+      max-width: 100%;
+      max-height: calc(100vh - 250px);
+      height: auto;
+      display: block;
+      margin-top: 1rem;
+      /* ✨ 수정: 캔버스도 중앙 정렬되도록 margin-left/right를 auto로 변경 ✨ */
+      margin-left: auto;
+      margin-right: auto;
+      z-index: 5;
+    }
+
+    canvas.transparent-background-pattern {
+        background-image: linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%, #ddd),
+                          linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%, #ddd);
+        background-size: 14px 14px;
+        background-position: 0 0, 7px 7px;
+        background-color: #fff; /* Base color for the checkerboard */
+    }
+
+    /* 색상 선택 관련 스타일 */
+    .color-input-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 0.5rem;
+    }
+
+    .color-picker-wrapper {
+      position: relative;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    #colorDisplayBox {
+      width: 150px;
+      height: 30px;
+      border: 1px solid #555;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      color: #eee;
+      box-sizing: border-box;
+    }
+
+    #colorDisplayBox.transparent-display-box {
+        background-image: linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%, #ddd),
+                          linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%, #ddd);
+        background-size: 14px 14px;
+        background-position: 0 0, 7px 7px;
+        background-color: #fff;
+        border: 1px solid #aaa;
+    }
+
+    #predefinedColorPalette {
+      display: none;
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 260px;
+      max-width: calc(100vw - 2rem);
+      box-sizing: border-box;
+
+      background-color: #333;
+      border: 1px solid #555;
+      padding: 10px;
+      z-index: 10;
+      border-radius: 5px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      align-content: start;
+    }
+
+    #predefinedColorPalette.visible {
+      display: grid;
+    }
+
+    .color-swatch {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #777;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: transform 0.1s ease-in-out;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .color-swatch.transparent {
+        background-image: linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%, #ddd),
+                          linear-gradient(45deg, #ddd 25%, transparent 25%, transparent 75%, #ddd 75%, #ddd);
+        background-size: 14px 14px;
+        background-position: 0 0, 7px 7px;
+        background-color: #fff;
+        border: 1px solid #aaa;
+    }
+
+    /* 직접 입력 헥스 코드 필드 스타일 */
+    .color-input-area {
+        grid-column: 1 / -1;
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        justify-content: space-between;
+    }
+    .color-input-area label {
+        white-space: nowrap;
+        font-size: 0.9rem;
+    }
+    .color-input-area input[type="text"] {
+        flex-grow: 1;
+        background-color: #222;
+        border: 1px solid #555;
+        color: #eee;
+        padding: 0.4rem 0.8rem;
+        border-radius: 3px;
+        font-family: monospace;
+        text-transform: uppercase;
+        min-width: 0; /* ✨수정됨: 튀어나오는 문제 해결을 위해 추가 ✨*/
+    }
+    .color-input-area input[type="text"].invalid {
+        border-color: #f00;
+    }
+
+    /* 비율 컨트롤 그룹 스타일 */
+    .ratio-controls-flex-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 1rem; /* 1. <br> 태그 제거 후 CSS로 간격 조절 */
+    }
+
+    /* 비율 직접 입력 필드 컨테이너 스타일 */
+    .aspect-ratio-custom-input-group {
+        display: none;
+        align-items: center;
+        gap: 5px;
+    }
+    .aspect-ratio-custom-input-group.visible {
+        display: flex;
+    }
+    .aspect-ratio-custom-input-group label {
+        white-space: nowrap;
+        font-size: 0.9rem;
+    }
+    .aspect-ratio-custom-input-group input[type="text"] {
+        width: 150px;
+        background-color: #222;
+        border: 1px solid #555;
+        color: #eee;
+        padding: 0.4rem 0.8rem;
+        border-radius: 3px;
+        font-family: monospace;
+        box-sizing: border-box;
+    }
+    .aspect-ratio-custom-input-group input[type="text"].invalid {
+        border-color: #f00;
+    }
+
+    #eyedropperButton {
+        background-color: #555;
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        padding: 0.6rem 0.8rem;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+
+    #eyedropperButton:hover {
+        background-color: #777;
+    }
+    #eyedropperButton:disabled {
+        background-color: #333;
+        color: #888;
+        cursor: not-allowed;
+    }
+
+    /* 1. <br> 태그 제거 후 CSS로 간격 조절 */
+    #downloadButton {
+      margin-bottom: 1rem;
+    }
+
+    /* --- 모바일 대응을 위한 미디어 쿼리 추가 --- */
+
+    /* 작은 화면 (예: 768px 이하, 태블릿 세로 및 스마트폰 가로/세로) */
+    @media (max-width: 768px) {
+        body {
+            padding: 0.8rem; /* 모바일에서 좌우 패딩을 약간 줄여 공간 확보 */
+        }
+
+        h1 {
+            font-size: 1.8rem; /* 제목 크기 줄이기 */
+            margin-bottom: 1rem;
+        }
+
+        /* 플렉스 컨테이너 내부 요소들이 자동으로 다음 줄로 내려오도록 설정 */
+        .color-input-group,
+        .ratio-controls-flex-group,
+        .aspect-ratio-custom-input-group,
+        .color-input-area {
+            flex-wrap: wrap; /* 공간이 부족하면 다음 줄로 넘어가도록 설정 */
+            gap: 8px; /* 요소 간 간격 조정 */
+        }
+
+        /* 색상 직접 입력 필드와 라벨이 한 줄에 다 안 들어갈 경우를 대비 */
+        .color-input-area label {
+            flex-basis: 100%; /* 라벨이 한 줄 전체를 차지하게 하여 입력 필드가 다음 줄로 내려오도록 */
+            text-align: left; /* 라벨 정렬 */
+        }
+        .color-input-area input[type="text"] {
+            flex-grow: 1; /* 입력 필드가 남은 공간을 채우도록 */
+            min-width: 150px; /* 너무 작아지지 않게 최소 너비 설정 */
+        }
+
+
+        /* 사전 정의된 색상 팔레트의 그리드 컬럼 수를 줄여서 모바일에 맞춤 */
+        #predefinedColorPalette {
+            grid-template-columns: repeat(4, 1fr); /* 6열 -> 4열 또는 3열로 줄이기 */
+            width: auto; /* 고정 너비 대신 자동으로 너비 조절 */
+            max-width: calc(100vw - 1.6rem); /* body padding 고려 (0.8rem * 2) */
+            left: 0; /* 중앙 정렬 대신 왼쪽 정렬 */
+            transform: translateX(0); /* translateX 초기화 */
+        }
+        /* 팔레트가 화면 중앙이 아닌 좌측에 맞춰지도록 조정 (color-picker-wrapper 기준으로) */
+        .color-picker-wrapper #predefinedColorPalette {
+            left: 0;
+            transform: translateX(0);
+        }
+
+        /* 스와치 크기는 현재 30px로 충분히 터치하기 좋습니다. */
+
+        /* 사용자 정의 비율 입력 필드 너비 조절 */
+        #customAspectRatioInputGroup input[type="text"] {
+            width: 100%; /* 부모 컨테이너 내에서 가득 채우도록 */
+            min-width: 150px; /* 너무 작아지지 않게 최소 너비 */
+        }
+
+        /* 캔버스 */
+        canvas {
+            max-width: 100%; /* 모바일에서 캔버스가 화면 너비를 최대한 활용하도록 */
+            max-height: calc(100vh - 300px); /* 컨트롤들이 차지하는 공간을 고려하여 높이 조정 */
+            margin-left: auto; /* 중앙 정렬 */
+            margin-right: auto; /* 중앙 정렬 */
+        }
+
+        /* 버튼과 입력 필드의 터치 영역 확보 */
+        input, select, button {
+            min-height: 40px; /* 터치하기 쉽도록 최소 높이 설정 */
+        }
+    }
+
+    /* 아주 작은 화면 (예: 480px 이하, 대부분의 스마트폰 세로) */
+    @media (max-width: 480px) {
+        body {
+            padding: 0.5rem; /* 더 작은 화면에서는 패딩을 더 줄일 수 있습니다. */
+        }
+
+        h1 {
+            font-size: 1.6rem;
+        }
+
+        /* 색상 팔레트 컬럼 더 줄이기 */
+        #predefinedColorPalette {
+            grid-template-columns: repeat(3, 1fr); /* 4열 -> 3열로 줄이기 */
+            max-width: calc(100vw - 1rem); /* body padding 고려 (0.5rem * 2) */
+        }
+
+        /* '직접 입력' 라벨이 너무 길다면 */
+        .color-input-area label {
+            font-size: 0.85rem;
+        }
+    }
+  </style>
+</head>
+<body>
+  <!-- ✨ 추가: 메인 콘텐츠 컨테이너 시작 ✨ -->
+  <div id="mainContentContainer">
+    <h1 id="mainTitle">📐 Image Padding Tool</h1>
+
+    <input type="file" id="imageInput" accept="image/*">
+
+    <div class="color-input-group">
+      <label for="colorDisplayBox" id="bgColorLabel">배경색:</label>
+      <div class="color-picker-wrapper">
+        <div id="colorDisplayBox">
+          <span id="currentHex">#000000</span>
+        </div>
+        <div id="predefinedColorPalette">
+          <!-- 투명색 -->
+          <div class="color-swatch transparent" data-color="rgba(0,0,0,0)"></div>
+          <!-- 무채색 스와치 -->
+          <div class="color-swatch" data-color="#000000" style="background-color: #000000;"></div>
+          <div class="color-swatch" data-color="#333333" style="background-color: #333333;"></div>
+          <div class="color-swatch" data-color="#545454" style="background-color: #545454;"></div>
+          <div class="color-swatch" data-color="#737373" style="background-color: #737373;"></div>
+          <div class="color-swatch" data-color="#A6A6A6" style="background-color: #A6A6A6;"></div>
+          <div class="color-swatch" data-color="#D9D9D9" style="background-color: #D9D9D9;"></div>
+          <div class="color-swatch" data-color="#FFFFFF" style="background-color: #FFFFFF;"></div>
+
+          <!-- 새로운 유채색 스와치들 -->
+          <div class="color-swatch" data-color="#D0021B" style="background-color: #D0021B;"></div>
+          <div class="color-swatch" data-color="#F5A623" style="background-color: #F5A623;"></div>
+          <div class="color-swatch" data-color="#F8E71C" style="background-color: #F8E71C;"></div>
+          <div class="color-swatch" data-color="#8B572A" style="background-color: #8B572A;"></div>
+          <div class="color-swatch" data-color="#7ED321" style="background-color: #7ED321;"></div>
+          <div class="color-swatch" data-color="#417505" style="background-color: #417505;"></div>
+          <div class="color-swatch" data-color="#BD10E0" style="background-color: #BD10E0;"></div>
+          <div class="color-swatch" data-color="#4A90E2" style="background-color: #4A90E2;"></div>
+          <div class="color-swatch" data-color="#50E3C2" style="background-color: #50E3C2;"></div>
+          <div class="color-swatch" data-color="#B8E986" style="background-color: #B8E986;"></div>
+
+          <div class="color-input-area">
+            <label for="hexInput" id="directInputLabel">직접 입력:</label>
+            <input type="text" id="hexInput" maxlength="7" placeholder="#RRGGBB">
+          </div>
+        </div>
+      </div>
+      <button id="eyedropperButton">스포이드</button>
+    </div>
+
+    <div class="ratio-controls-flex-group">
+      <label for="aspectRatio" id="aspectRatioLabel">비율 선택:</label>
+      <select id="aspectRatio">
+        <option value="1" id="option1_1">1:1</option>
+        <option value="1.33" id="option4_3">4:3</option>
+        <option value="1.5" id="option3_2">3:2</option>
+        <option value="1.78" selected id="option16_9">16:9</option>
+        <option value="custom" id="customOption">-- 직접 입력 --</option>
+      </select>
+
+      <div id="customAspectRatioInputGroup" class="aspect-ratio-custom-input-group">
+        <label for="customAspectRatioInput" id="customRatioLabel">비율 입력:</label>
+        <input type="text" id="customAspectRatioInput" placeholder="예: 16:9">
+        <small style="display: block; margin-top: 0.2rem; font-size: 0.8rem; color: #aaa;" id="ratioHint">빈 값 시 16:9 비율이 적용됩니다.</small>
+      </div>
+    </div>
+
+    <button id="downloadButton">다운로드</button>
+
+    <canvas id="canvas" width="1600" height="900"></canvas>
+  </div> <!-- ✨ 추가: 메인 콘텐츠 컨테이너 끝 ✨ -->
+
+  <script>
+    let img;
+    let originalFileName = '';
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const imageInput = document.getElementById("imageInput");
+    const aspectRatioSelect = document.getElementById("aspectRatio");
+    const customAspectRatioInput = document.getElementById("customAspectRatioInput");
+    const customAspectRatioInputGroup = document.getElementById("customAspectRatioInputGroup");
+
+    const colorDisplayBox = document.getElementById("colorDisplayBox");
+    const currentHexSpan = document.getElementById("currentHex");
+    const predefinedColorPalette = document.getElementById("predefinedColorPalette");
+    const eyedropperButton = document.getElementById("eyedropperButton");
+    const hexInput = document.getElementById("hexInput");
+    const downloadButton = document.getElementById("downloadButton");
+
+    let currentBgColor = "#000000";
+
+    // ✨ 국제화 (i18n) 관련 코드 추가 시작 ✨
+    const translations = {
+        ko: {
+            title: "Image Padding Tool",
+            mainTitle: "📐 Image Padding Tool",
+            bgColorLabel: "배경색:",
+            directInputLabel: "직접 입력:",
+            eyedropperButton: "스포이드",
+            aspectRatioLabel: "비율 선택:",
+            option1_1: "1:1",
+            option4_3: "4:3",
+            option3_2: "3:2",
+            option16_9: "16:9",
+            customOption: "-- 직접 입력 --",
+            customRatioPlaceholder: "예: 16:9",
+            ratioHint: "빈 값 시 16:9 비율이 적용됩니다.",
+            downloadButton: "다운로드",
+            alertNoImage: "이미지를 먼저 업로드해주세요.",
+            alertEyedropperNotSupported: "이 브라우저에서는 스포이드 기능을 지원하지 않습니다. (Chrome, Edge 등에서 사용 가능)",
+            eyedropperButtonTitle: "이 브라우저는 스포이드 기능을 지원하지 않습니다.",
+            transparent: "투명"
+        },
+        en: {
+            title: "Image Padding Tool",
+            mainTitle: "📐 Image Padding Tool",
+            bgColorLabel: "Background Color:",
+            directInputLabel: "Direct Input:",
+            eyedropperButton: "Eyedropper",
+            aspectRatioLabel: "Aspect Ratio:",
+            option1_1: "1:1",
+            option4_3: "4:3",
+            option3_2: "3:2",
+            option16_9: "16:9",
+            customOption: "-- Custom --",
+            customRatioPlaceholder: "e.g., 16:9",
+            ratioHint: "If empty, 16:9 ratio will be applied.",
+            downloadButton: "Download",
+            alertNoImage: "Please upload an image first.",
+            alertEyedropperNotSupported: "This browser does not support the Eyedropper tool. (Available in Chrome, Edge, etc.)",
+            eyedropperButtonTitle: "This browser does not support the eyedropper tool.",
+            transparent: "Transparent"
+        }
+    };
+
+    let langStrings; // 현재 선택된 언어의 문자열을 담을 변수
+
+    function getBrowserLanguage() {
+        const userLang = navigator.language || navigator.userLanguage;
+        if (userLang.startsWith('ko')) {
+            return 'ko';
+        }
+        return 'en'; // 기본값은 영어
+    }
+
+    function applyTranslations() {
+        const lang = getBrowserLanguage();
+        langStrings = translations[lang];
+
+        // HTML 요소 텍스트 업데이트
+        document.title = langStrings.title;
+        document.getElementById("mainTitle").textContent = langStrings.mainTitle;
+        document.getElementById("bgColorLabel").textContent = langStrings.bgColorLabel;
+        document.getElementById("directInputLabel").textContent = langStrings.directInputLabel;
+        document.getElementById("eyedropperButton").textContent = langStrings.eyedropperButton;
+        document.getElementById("aspectRatioLabel").textContent = langStrings.aspectRatioLabel;
+        document.getElementById("downloadButton").textContent = langStrings.downloadButton;
+        document.getElementById("customRatioLabel").textContent = langStrings.customRatioLabel;
+        document.getElementById("ratioHint").textContent = langStrings.ratioHint;
+
+        // Placeholder 업데이트
+        // hexInput.placeholder는 transparent로 바뀔 수 있으므로 updateColorDisplay에서 처리
+        customAspectRatioInput.placeholder = langStrings.customRatioPlaceholder;
+
+        // select option 텍스트 업데이트
+        document.getElementById("option1_1").textContent = langStrings.option1_1;
+        document.getElementById("option4_3").textContent = langStrings.option4_3;
+        document.getElementById("option3_2").textContent = langStrings.option3_2;
+        document.getElementById("option16_9").textContent = langStrings.option16_9;
+        document.getElementById("customOption").textContent = langStrings.customOption;
+
+        // EyeDropper 버튼 상태 및 툴팁 업데이트
+        if (!window.EyeDropper) {
+            eyedropperButton.disabled = true;
+            eyedropperButton.title = langStrings.eyedropperButtonTitle;
+        } else {
+            eyedropperButton.disabled = false;
+            eyedropperButton.title = ''; // 지원하면 title 제거
+        }
+
+        // 현재 배경색 표시 업데이트 (언어 변경 후 '투명' 텍스트 재적용)
+        updateColorDisplay(currentBgColor);
+    }
+    // ✨ 국제화 (i18n) 관련 코드 추가 끝 ✨
+
+    imageInput.addEventListener("change", e => {
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        img = new Image();
+        img.onload = () => processImage();
+        img.src = evt.target.result;
+      };
+      if (e.target.files && e.target.files[0]) {
+        originalFileName = e.target.files[0].name;
+      }
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    // 비율 선택 드롭다운 변경 시
+    aspectRatioSelect.addEventListener("change", () => {
+        if (aspectRatioSelect.value === 'custom') {
+            customAspectRatioInputGroup.classList.add("visible");
+            customAspectRatioInput.focus();
+        } else {
+            customAspectRatioInputGroup.classList.remove("visible");
+            customAspectRatioInput.value = '';
+            customAspectRatioInput.classList.remove("invalid");
+        }
+        processImage();
+    });
+
+    // 비율 직접 입력 필드 변경 시
+    customAspectRatioInput.addEventListener("input", () => {
+        processImage();
+    });
+
+    colorDisplayBox.addEventListener("click", (e) => {
+      e.stopPropagation();
+      predefinedColorPalette.classList.toggle("visible");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!predefinedColorPalette.contains(e.target) && !colorDisplayBox.contains(e.target) && e.target !== eyedropperButton) {
+        predefinedColorPalette.classList.remove("visible");
+      }
+    });
+
+    predefinedColorPalette.addEventListener("click", (e) => {
+      const targetSwatch = e.target.closest(".color-swatch");
+      if (targetSwatch) {
+        const selectedColor = targetSwatch.dataset.color;
+        if (selectedColor) {
+          currentBgColor = selectedColor;
+          updateColorDisplay(currentBgColor);
+          processImage();
+          predefinedColorPalette.classList.remove("visible");
+        }
+      }
+    });
+
+    // 헥스 입력 필드 클릭 시 전체 선택
+    hexInput.addEventListener("focus", () => {
+        hexInput.select();
+    });
+
+    hexInput.addEventListener("input", () => {
+        let value = hexInput.value.trim();
+        if (value.length > 0 && !value.startsWith('#') && value.toLowerCase() !== 'transparent') {
+            value = '#' + value;
+        }
+
+        const validHexRegex = /^#([A-Fa-f0-9]{3}){1,2}$/;
+
+        if (validHexRegex.test(value)) {
+            currentBgColor = value;
+            updateColorDisplay(currentBgColor);
+            processImage();
+            hexInput.classList.remove("invalid");
+        } else if (value.toLowerCase() === 'transparent') {
+             currentBgColor = 'rgba(0,0,0,0)';
+             updateColorDisplay(currentBgColor);
+             hexInput.classList.remove("invalid");
+        } else { // 빈 문자열 또는 유효하지 않은 헥스 코드
+            hexInput.classList.add("invalid");
+        }
+    });
+
+    eyedropperButton.addEventListener("click", async () => {
+      if (window.EyeDropper) {
+        const eyeDropper = new EyeDropper();
+        try {
+          const result = await eyeDropper.open();
+          currentBgColor = result.sRGBHex;
+          updateColorDisplay(currentBgColor);
+          processImage();
+        } catch (e) {
+          console.error("EyeDropper API 에러:", e);
+        }
+      } else {
+        alert(langStrings.alertEyedropperNotSupported); // ✨ 번역된 텍스트 사용 ✨
+      }
+    });
+
+    // updateColorDisplay 함수 수정: hexInput.value를 항상 현재 색상으로 채움
+    function updateColorDisplay(color) {
+      if (color === 'rgba(0,0,0,0)' || color.toLowerCase() === 'transparent') {
+          colorDisplayBox.style.backgroundColor = '';
+          colorDisplayBox.classList.add('transparent-display-box');
+          currentHexSpan.textContent = langStrings.transparent; // ✨ 번역된 텍스트 사용 ✨
+          hexInput.value = 'transparent';
+          hexInput.placeholder = langStrings.transparent; // ✨ 번역된 텍스트 사용 ✨
+      } else {
+          colorDisplayBox.classList.remove('transparent-display-box');
+          colorDisplayBox.style.backgroundColor = color;
+          currentHexSpan.textContent = color.toUpperCase();
+          hexInput.value = color.toUpperCase();
+          hexInput.placeholder = color.toUpperCase();
+      }
+      hexInput.classList.remove("invalid");
+
+      if (color === 'rgba(0,0,0,0)' || color.toLowerCase() === 'transparent') {
+        currentHexSpan.style.color = '#333';
+      } else {
+        const hex = color.startsWith('#') ? color.slice(1) : '000000';
+        const r = parseInt(hex.substring(0,2), 16);
+        const g = parseInt(hex.substring(2,4), 16);
+        const b = parseInt(hex.substring(4,6), 16);
+        const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        currentHexSpan.style.color = (luminance > 0.5) ? '#333' : '#eee';
+      }
+    }
+
+    // processImage 함수 (비율 계산 로직 포함)
+    function processImage() {
+      if (!img) return;
+
+      let aspect;
+      const selectedRatioOption = aspectRatioSelect.value;
+      const customRatioValue = customAspectRatioInput.value.trim();
+      const parts = customRatioValue.split(':');
+
+      if (selectedRatioOption === 'custom' && parts.length === 2 && !isNaN(parseFloat(parts[0])) && !isNaN(parseFloat(parts[1])) && parseFloat(parts[1]) !== 0) {
+        aspect = parseFloat(parts[0]) / parseFloat(parts[1]);
+        customAspectRatioInput.classList.remove("invalid");
+      }
+      else if (selectedRatioOption === 'custom' && customRatioValue === '') {
+        aspect = 16 / 9;
+        customAspectRatioInput.classList.remove("invalid");
+      }
+      else if (selectedRatioOption === 'custom' && customRatioValue !== '') {
+        aspect = 16 / 9;
+        customAspectRatioInput.classList.add("invalid");
+      }
+      else {
+        aspect = parseFloat(selectedRatioOption || "1.78");
+        customAspectRatioInput.classList.remove("invalid");
+      }
+
+      const bgColor = currentBgColor;
+      const imgRatio = img.width / img.height;
+      let canvasWidth, canvasHeight;
+
+      if (imgRatio > aspect) {
+        canvasWidth = img.width;
+        canvasHeight = Math.round(img.width / aspect);
+      } else {
+        canvasHeight = img.height;
+        canvasWidth = Math.round(img.height * aspect);
+      }
+
+      canvas.width = canvasWidth;
+      canvas.height = canvasHeight;
+
+      if (bgColor === 'rgba(0,0,0,0)' || bgColor.toLowerCase() === 'transparent') {
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        canvas.classList.add('transparent-background-pattern');
+      } else {
+        canvas.classList.remove('transparent-background-pattern');
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+      }
+
+      const x = (canvasWidth - img.width) / 2;
+      const y = (canvasHeight - img.height) / 2;
+
+      ctx.drawImage(img, x, y);
+    }
+
+    function download() {
+      if (!img) {
+        alert(langStrings.alertNoImage); // ✨ 번역된 텍스트 사용 ✨
+        return;
+      }
+
+      let filename = "padded_image.png";
+
+      if (originalFileName) {
+        const lastDotIndex = originalFileName.lastIndexOf('.');
+        if (lastDotIndex === -1) {
+          filename = `${originalFileName}_padded.png`;
+        } else {
+          const namePart = originalFileName.substring(0, lastDotIndex);
+          const extensionPart = originalFileName.substring(lastDotIndex + 1);
+          filename = `${namePart}_padded.${extensionPart}`;
+        }
+      }
+
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    // 페이지 로드 시 초기 설정
+    // DOMContentLoaded를 사용하여 HTML 로드 후 번역 적용
+    document.addEventListener("DOMContentLoaded", () => {
+        applyTranslations(); // ✨ 페이지 로드 시 번역 적용 ✨
+        updateColorDisplay(currentBgColor); // 초기 색상 표시 업데이트
+        processImage(); // 초기 이미지 처리 (없으면 작동 안함)
+    });
+
+    // 다운로드 버튼 이벤트 리스너 추가
+    downloadButton.addEventListener("click", download);
+
+  </script>
+</body>
+</html>

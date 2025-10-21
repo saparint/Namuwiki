@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>이미지 평균색 추출기</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      padding: 10px;
+      width: 240px;
+    }
+    #dropZone {
+      border: 2px dashed #bbb;
+      border-radius: 8px;
+      padding: 20px;
+      cursor: pointer;
+      background: #fafafa;
+      color: #666;
+    }
+    #preview {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin: 10px auto;
+      min-height: 50px;
+    }
+    .color-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      cursor: pointer;
+      position: relative;
+    }
+    .color-box span {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 10px;
+      color: #fff;
+      background-color: rgba(0,0,0,0.5);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .color-box:hover span {
+      opacity: 1;
+    }
+    button {
+      margin-top: 10px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h3>이미지 평균색 추출</h3>
+  <div id="dropZone">이미지를 붙여넣거나<br>끌어다 놓기 / 클릭하여 업로드</div>
+  <div id="preview"></div>
+  <button id="copyBtn">HEX 복사</button>
+  <script src="color-thief.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

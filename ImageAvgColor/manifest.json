@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Image Average Color Picker",
+  "version": "1.4",
+  "description": "이미지 붙여넣기, 드래그 또는 업로드로 평균 색상을 계산하고 HEX 코드로 복사합니다.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "permissions": ["clipboardWrite", "storage"] // "storage" 권한 추가
+}
